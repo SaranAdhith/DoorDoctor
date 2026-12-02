@@ -62,6 +62,8 @@ from .enums import (
     PlanAudience,
     ReferralStatus,
     ReportKind,
+    ProposalKind,
+    ProposalStatus,
     RiskTier,
     SafetyBand,
     ScreeningInstrument,
@@ -87,6 +89,7 @@ from .privacy import Consent, ErasureRequest
 from .referral import Credit, Referral
 from .report import Report
 from .risk import RiskScore
+from .routing import HomeNurseAssignment, ProposedAssignment, RouteStop, RoutingProposal
 from .safety import SafetyScore
 from .shift import ShiftCheckIn
 from .screening import Screening
@@ -193,7 +196,13 @@ __all__ = [
     "Report",
     "ReportKind",
     "SafetyBand",
+    "HomeNurseAssignment",
+    "ProposalKind",
+    "ProposalStatus",
+    "ProposedAssignment",
     "RiskScore",
+    "RouteStop",
+    "RoutingProposal",
     "RiskTier",
     "SafetyScore",
     "Screening",

@@ -77,6 +77,7 @@ from . import attachment_service, audit_service
 # registered like every other, so the erasure promise covers them.
 from ..intelligence.documents import service as document_service  # noqa: E402
 from ..intelligence.risk import service as risk_service  # noqa: E402
+from ..intelligence.routing import proposals as routing_proposals  # noqa: E402
 
 ERASED_NAME = "Erased patient"
 
@@ -224,6 +225,13 @@ REGISTRY: tuple[DataSet, ...] = (
         document_service.export_for_patient,
         document_service.erase_for_patient,
         covers=("Document", "ExtractedFact"),
+    ),
+    DataSet(
+        "routing",
+        "Which nurse looks after you, and proposed visit routes",
+        routing_proposals.export_for_patient,
+        routing_proposals.erase_for_patient,
+        covers=("HomeNurseAssignment", "ProposedAssignment", "RouteStop"),
     ),
     DataSet(
         "risk",

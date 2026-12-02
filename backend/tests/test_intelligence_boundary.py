@@ -24,6 +24,7 @@ ALLOWED_IMPORTERS: dict[str, str] = {
     "app.routers.documents": "a Phase 12 router",
     "app.routers.intelligence_summaries": "a Phase 12 router",
     "app.routers.risk": "a Phase 12 router",
+    "app.routers.routing": "a Phase 12 router",
 }
 
 

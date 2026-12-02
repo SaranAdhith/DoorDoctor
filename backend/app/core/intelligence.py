@@ -295,3 +295,54 @@ EVAL_CAPACITY_SHARE: Final = 0.10
 RISK_MODEL_FILENAME: Final = "model-v1.txt"
 RISK_MODEL_CARD_FILENAME: Final = "model-card.json"
 RISK_MODEL_VERSION: Final = "lgbm-v1"
+
+# --------------------------------------------------------------------------
+# Layer 2 -- caseloads and routes (Stage 5)
+# --------------------------------------------------------------------------
+
+#: ASSUMED -- a home visit's length, travel excluded. Workload is visits x this.
+VISIT_DURATION_MIN: Final = 45
+#: Visits per month used for a patient with no visit history and no plan quota.
+DEFAULT_VISITS_PER_MONTH: Final = 4
+#: A patient's monthly visit count is read from this much recent history.
+WORKLOAD_HISTORY_DAYS: Final = 30
+#: "Their nurse" is whoever completed the most of their visits this far back.
+CONTINUITY_HISTORY_DAYS: Final = 60
+
+#: Straight-line distance is multiplied by this to stand in for roads (ASSUMED
+#: for Bangalore). Used whenever no routing server is configured or it is down.
+DETOUR_FACTOR: Final = 1.35
+#: Average urban speed used to turn road kilometres into minutes (ASSUMED).
+TRAVEL_SPEED_KMH: Final = 20.0
+
+# --- caseload proposals ---
+#: Each nurse's minutes may differ from the zone average by this share.
+CASELOAD_TOLERANCE: Final = 0.15
+#: The tolerance is doubled up to this many times if no assignment fits.
+CASELOAD_RELAX_STEPS: Final = 3
+#: Cost, in km, of moving a patient away from their current nurse.
+CONTINUITY_PENALTY_KM: Final = 2.0
+CASELOAD_MAX_ITERATIONS: Final = 20
+CASELOAD_SOLVER_SECONDS: Final = 10.0
+#: Distances go into the solver as integers: metres.
+#: DBSCAN baseline neighbourhood (km) and minimum cluster size.
+DBSCAN_EPS_KM: Final = 3.0
+DBSCAN_MIN_SAMPLES: Final = 2
+
+# --- route proposals ---
+#: A visit may start this long before or after its booked time.
+ROUTE_WINDOW_MIN: Final = 30
+#: High-risk patients get a tighter window and can never be dropped.
+ROUTE_WINDOW_HIGH_RISK_MIN: Final = 15
+#: Soft cost (minutes of travel) of giving a visit to a nurse who is not the
+#: patient's home nurse.
+ROUTE_CONTINUITY_PENALTY_MIN: Final = 10
+#: Cost of leaving a visit out. Large enough that the solver tries everything
+#: else first; high-risk visits get no option to be dropped at all.
+ROUTE_DROP_PENALTY: Final = 100_000
+ROUTE_SOLVER_SECONDS: Final = 5
+#: Slack so a nurse may wait for a window to open.
+ROUTE_MAX_WAIT_MIN: Final = 60
+ROUTE_DAY_MIN: Final = 24 * 60
+
+PROPOSAL_NOTE_MAX: Final = 255

@@ -201,3 +201,61 @@ export interface RiskModelCard {
   trained_model_loaded: boolean
   card: { question: string; honesty: string } | null
 }
+
+// --- Stage 5: caseload and route proposals --------------------------------------
+
+export type ProposalStatus = 'proposed' | 'approved' | 'rejected'
+
+export interface CaseloadMetrics {
+  travel_km_per_month: number
+  workload_spread_min: number
+  share_keeping_nurse: number
+  unassigned: number
+}
+
+export interface RoutingProposal {
+  id: number
+  kind: 'caseload' | 'route'
+  zone: string
+  for_date: string | null
+  status: ProposalStatus
+  created_at: string
+  decided_at: string | null
+  note: string | null
+  /** Caseload: counts and `comparison`. Route: visit counts and km before/after. */
+  metrics: {
+    patients?: number
+    nurses?: number
+    moves?: number
+    needs_location?: number
+    feasible?: boolean
+    notes?: string[]
+    comparison?: Record<string, CaseloadMetrics>
+    visits?: number
+    nurses_used?: number
+    unassignable?: number
+    reassigned?: number
+    baseline_km?: number
+    proposed_km?: number
+    distance?: string
+  }
+  nurses?: {
+    nurse_id: number
+    name: string | null
+    patients_before: number
+    patients_after: number
+    minutes_before: number
+    minutes_after: number
+  }[]
+  changes?: { patient_id: number; patient_name: string | null; from: string | null; to: string | null; reason: string | null }[]
+  stops?: {
+    visit_id: number
+    patient_name: string | null
+    nurse: string | null
+    was: string | null
+    sequence: number | null
+    eta: string | null
+    leg_km: number | null
+    reason: string | null
+  }[]
+}

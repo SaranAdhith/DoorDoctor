@@ -72,6 +72,10 @@ class Settings(BaseSettings):
     # in app/intelligence/risk/artifacts; a missing file -> the rules scorer.
     risk_enabled: bool = Field(default=True, alias="RISK_ENABLED")
     risk_model_path: str = Field(default="", alias="RISK_MODEL_PATH")
+    # Layer 2 (Phase 12): caseload and route proposals. An OSRM server gives real
+    # road distances; empty means straight-line distance times a detour factor.
+    routing_enabled: bool = Field(default=True, alias="ROUTING_ENABLED")
+    osrm_base_url: str = Field(default="", alias="OSRM_BASE_URL")
 
     @field_validator("cors_origins")
     @classmethod

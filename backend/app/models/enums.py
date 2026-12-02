@@ -435,6 +435,8 @@ class AuditAction(str, Enum):
     DOCUMENT_DELETED = "document_deleted"
     DOCUMENT_VERIFIED = "document_verified"
     DOCUMENT_REJECTED = "document_rejected"
+    PROPOSAL_APPROVED = "proposal_approved"
+    PROPOSAL_REJECTED = "proposal_rejected"
 
 
 class ErasureStatus(str, Enum):
@@ -536,3 +538,16 @@ class RiskTier(str, Enum):
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
+
+
+class ProposalKind(str, Enum):
+    CASELOAD = "caseload"
+    ROUTE = "route"
+
+
+class ProposalStatus(str, Enum):
+    """A proposal changes nothing until an admin approves it."""
+
+    PROPOSED = "proposed"
+    APPROVED = "approved"
+    REJECTED = "rejected"

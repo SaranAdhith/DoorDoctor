@@ -903,3 +903,44 @@ An earlier generator let drifting patients stay in breach for the rest of the wi
 
 ### Left for later
 Patient-page risk history sparkline; model-drift monitoring on real data.
+
+---
+
+## Stage 5: how it went (2026-12-02) — committed with this stage
+
+### What shipped
+
+| Area | Files |
+|---|---|
+| Constants | `core/intelligence.py` Layer 2 section: visit length (45 min, ASSUMED), caseload tolerance (15%), continuity penalty, detour factor (1.35), speed, route windows (±30 min, ±15 for high risk), drop penalties |
+| Tables | `routing_proposals`, `proposed_assignments`, `route_stops`, `home_nurse_assignments` (all new; no existing column touched). Proposals carry an `input_hash` |
+| Caseload | `routing/caseload.py`: capacitated k-means. Each iteration assigns patients **exactly** under per-nurse minute bounds with CP-SAT, then recentres. The design said min-cost flow; a flow cannot carry patients of different weights, and CP-SAT is in the same package. If no balanced split exists the tolerance is widened up to three times, and then patients stay put and the proposal says so |
+| Baselines | `routing/baselines.py`: today, plain k-means, DBSCAN (evaluation only) |
+| Routes | `routing/routes.py`: OR-Tools VRP with time windows, per-nurse arc costs (a visit given to a non-home nurse costs extra), a high-risk visit has a tighter window and a 10x drop penalty. A visit that cannot fit is returned **unassignable with a reason**. **`scheduled_at` is never changed** |
+| Proposals | `routing/proposals.py`: create, approve, reject, serialize, privacy hooks. Approving is refused (409) if the roster or schedule changed since; a decided proposal cannot be decided again; both decisions are audited. A recorded home nurse beats the inferred one |
+| Distances | `routing/distance.py`: haversine x detour; OSRM table API if `OSRM_BASE_URL` is set, falling back to straight-line on any failure |
+| API | `GET /admin/routing/zones`, `POST /caseload-proposals`, `POST /route-proposals`, `GET /proposals`, `GET /proposals/{id}`, `POST /proposals/{id}/approve`, `POST /proposals/{id}/reject` (admin only) |
+| Frontend | `AdminRouting` ("Caseloads & routes"): zone + day pickers, metrics comparison table, per-nurse before/after, changes list, route table with ETAs, approve (with "also move upcoming visits") and reject |
+| Privacy | `routing` dataset (home nurse, proposed assignments, proposed stops) in the export/erase registry |
+| Tests | `test_routing.py` (22) |
+
+### Results
+
+**Seeded zones** (2-3 nurses, 3-6 patients each: too small to show much). The proposal cut the workload gap from 405-945 min to 45-315 min in the zones where there was one, and moved 0-2 patients per zone.
+
+**Scaled synthetic city** (6 zones x 8 nurses x 14 patients, dense core and sparse outskirts, an accidental starting roster; `python -m app.intelligence.routing.evaluate`):
+
+| Method | Travel (km/month, all zones) | Mean workload gap per zone (min) | Left unassigned |
+|---|---|---|---|
+| Today | 59,002 | 4,740 | 0 |
+| Plain k-means | 28,163 | 15,870 | 0 |
+| DBSCAN | 42,762 | 39,330 | 40 |
+| **Capacitated (proposed)** | **35,437** | **1,470** | 0 |
+
+The capacitated method cuts travel 40% against today and cuts the workload gap by two thirds. Plain k-means travels least, but only by giving some nurses far more than others (a gap 3x today's). DBSCAN leaves patients unassigned. Only 42% of patients keep their nurse here because the synthetic starting roster is close to random; on a real roster that has grown sensibly the continuity penalty keeps far more (a test shows it keeps all of them when the split is already balanced).
+
+### Honest limits
+- Travel is measured from the middle of each caseload, not as a route; the daily route proposal is what orders actual stops.
+- Distances are straight-line x 1.35 unless an OSRM server is configured; the proposal records which was used.
+- A route proposal treats every active verified nurse in the zone as available; there is no shift roster table to say otherwise.
+- The synthetic city shows how the methods behave, not how DoorDoctor will operate.
