@@ -34,6 +34,7 @@ import { AdminCare } from './pages/admin/AdminCare'
 import { AdminEscalations } from './pages/admin/AdminEscalations'
 import { AdminDocumentReview } from './pages/admin/AdminDocumentReview'
 import { AdminDocuments } from './pages/admin/AdminDocuments'
+import { AdminRisk } from './pages/admin/AdminRisk'
 import { AdminLabs } from './pages/admin/AdminLabs'
 import { AdminAssistant } from './pages/admin/AdminAssistant'
 import { AdminLeads } from './pages/admin/AdminLeads'
@@ -165,6 +166,7 @@ export default function App() {
         <Route path="escalations" element={<AdminEscalations />} />
         <Route path="labs" element={<AdminLabs />} />
         <Route path="documents" element={<AdminDocuments />} />
+        <Route path="risk" element={<AdminRisk />} />
         <Route path="documents/:documentId" element={<AdminDocumentReview />} />
         <Route path="visits" element={<AdminVisits />} />
         <Route path="board" element={<AdminVisitBoard />} />

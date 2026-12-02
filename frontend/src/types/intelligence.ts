@@ -134,3 +134,70 @@ export interface FactFields {
 }
 
 export type FactAction = 'confirm' | 'edit' | 'reject' | 'reopen'
+
+// --- Stage 3: briefs and summaries ------------------------------------------------
+
+export interface SummaryFact {
+  id: string
+  kind: 'document' | 'alert' | 'medication_change' | 'doses' | 'reading' | 'trend' | 'visit'
+  text: string
+  source: Record<string, unknown>
+  /** `false` marks an unverified document proposal (admin summary only). */
+  verified: boolean | null
+  flagged: boolean
+}
+
+export interface SummaryBullet {
+  text: string
+  cites: string[]
+}
+
+export interface ClinicalSummary {
+  since: string
+  /** e.g. "since the last visit on 3 Nov". */
+  since_label: string
+  /** `llm`: written by the model and passed the grounding check. `deterministic`: the facts themselves. */
+  engine: 'llm' | 'deterministic'
+  bullets: SummaryBullet[]
+  facts: SummaryFact[]
+  disclaimer: string
+  visit_id?: number
+  patient_id: number
+  window?: string
+  /** Nurse brief only: how closely to look this week. No probability, no reasons. */
+  risk_tier?: RiskTier | null
+}
+
+// --- Stage 4: deterioration risk -------------------------------------------------
+
+export type RiskTier = 'low' | 'medium' | 'high'
+
+export interface RiskFactor {
+  feature: string
+  text: string
+  contribution: number
+}
+
+export interface RiskItem {
+  id: number
+  patient_id: number
+  patient_name?: string
+  calculated_at: string
+  horizon_days: number
+  probability: number
+  tier: RiskTier
+  model_version: string
+  factors: RiskFactor[]
+}
+
+export interface RiskList {
+  calculated_at: string | null
+  model_version: string
+  items: RiskItem[]
+}
+
+export interface RiskModelCard {
+  active_version: string
+  trained_model_loaded: boolean
+  card: { question: string; honesty: string } | null
+}

@@ -438,7 +438,76 @@ def _nothing_to_say(pack: ContextPack) -> str:
     )
 
 
+def _document_items(pack: ContextPack, kind: str) -> list[dict[str, Any]]:
+    documents = _fact(pack, "documents") or {}
+    return [item for item in documents.get("items", []) if item.get("kind") == kind]
+
+
+def _test_results(pack: ContextPack) -> str:
+    """Phase 12: checked lab values, in the family's words, from the pack only."""
+    if pack.patient_id is None:
+        return _no_patient()
+    first = _first(pack)
+    items = _document_items(pack, "test_result")
+    if not items:
+        return (
+            f"There are no checked test reports for {first} from the last few months. When a report "
+            "is uploaded on the Documents page, the care team checks it and the results appear here."
+        )
+    lines = [f"From the test reports the care team has checked for {first}:"]
+    for item in items:
+        unit = f" {item['unit']}" if item.get("unit") and item["unit"] not in item["value"] else ""
+        note = ""
+        if item.get("out_of_range") is True:
+            note = " (outside the expected range)"
+        elif item.get("out_of_range") is False:
+            note = " (within the expected range)"
+        lines.append(f"· {item['label']}: {item['value']}{unit}{note} — {item['on']}")
+    lines.append(
+        "A result outside the expected range is not a diagnosis on its own; the care team follows "
+        "these up."
+    )
+    return "\n".join(lines)
+
+
+def _prescription(pack: ContextPack) -> str:
+    """Phase 12: what a checked prescription lists — never what the patient takes."""
+    if pack.patient_id is None:
+        return _no_patient()
+    first = _first(pack)
+    items = _document_items(pack, "prescription")
+    if not items:
+        return (
+            f"There is no checked prescription for {first} from the last few months. You can upload "
+            "one on the Documents page and the care team will check it."
+        )
+    lines = [f"The prescriptions the care team has checked for {first} list:"]
+    for item in items:
+        detail = f", {item['value']}" if item.get("value") else ""
+        lines.append(f"· {item['label']}{detail} — prescription from {item['on']}")
+    lines.append(
+        "This is what the doctor wrote. The medicines DoorDoctor nurses give are the ones on "
+        f"{first}'s medicine schedule; ask the care team if the two differ."
+    )
+    return "\n".join(lines)
+
+
+def _documents_to_review(pack: ContextPack) -> str:
+    documents = _fact(pack, "documents") or {}
+    waiting = documents.get("waiting", 0)
+    if not waiting:
+        return "No uploaded documents are waiting for review."
+    return (
+        f"{waiting} uploaded {_plural(waiting, 'document')} {'is' if waiting == 1 else 'are'} waiting "
+        f"for review. The oldest has waited {documents.get('oldest_days', 0)} "
+        f"{_plural(documents.get('oldest_days', 0), 'day')}. Open Documents → To review to check them."
+    )
+
+
 _BUILDERS: Final[dict[str, Any]] = {
+    "test_results": _test_results,
+    "prescription": _prescription,
+    "documents_to_review": _documents_to_review,
     "how_have_they_been": _how_have_they_been,
     "latest_readings": _latest_readings,
     "medicines": _medicines,

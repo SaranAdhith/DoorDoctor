@@ -46,7 +46,7 @@ DECIDED: frozenset[FactStatus] = frozenset(
     {FactStatus.CONFIRMED, FactStatus.EDITED, FactStatus.REJECTED, FactStatus.ADDED}
 )
 #: What reaches nurses, families and summaries.
-IN_RECORD: frozenset[FactStatus] = frozenset({FactStatus.CONFIRMED, FactStatus.EDITED, FactStatus.ADDED})
+IN_RECORD: frozenset[FactStatus] = FactStatus.in_record()
 
 EDITABLE_FIELDS = ("kind", "label", "value_text", "value_num", "unit", "ref_low", "ref_high", "observed_on", "page_no")
 

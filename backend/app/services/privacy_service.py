@@ -77,6 +77,7 @@ from . import attachment_service, audit_service
 # Phase 12: the one import of the intelligence layer here — its datasets are
 # registered like every other, so the erasure promise covers them.
 from ..intelligence.documents import service as document_service  # noqa: E402
+from ..intelligence.risk import service as risk_service  # noqa: E402
 
 ERASED_NAME = "Erased patient"
 
@@ -224,6 +225,13 @@ REGISTRY: tuple[DataSet, ...] = (
         document_service.export_for_patient,
         document_service.erase_for_patient,
         covers=("Document", "ExtractedFact"),
+    ),
+    DataSet(
+        "risk",
+        "Risk-of-needing-attention scores calculated for the care team",
+        risk_service.export_for_patient,
+        risk_service.erase_for_patient,
+        covers=("RiskScore",),
     ),
     DataSet(
         "visits",

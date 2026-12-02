@@ -198,3 +198,40 @@ describe('Documents menu badge (Phase 12)', () => {
     expect(screen.queryByLabelText(/document updates/)).not.toBeInTheDocument()
   })
 })
+
+describe('Summary bullets (Phase 12, Stage 3)', () => {
+  it('shows each bullet with its sources on request, and says how it was written', async () => {
+    const { SummaryBullets } = await import('../components/summaries/SummaryBullets')
+    render(
+      <SummaryBullets
+        summary={{
+          since: '2026-11-01T00:00:00',
+          since_label: 'since the last visit on 1 Nov',
+          engine: 'llm',
+          bullets: [{ text: 'Recheck sugar: HbA1c 8.1 %, above range.', cites: ['F1'] }],
+          facts: [
+            { id: 'F1', kind: 'document', text: '[unverified] CBC (2 Nov): HbA1c 8.1 %', source: {}, verified: false, flagged: true },
+          ],
+          disclaimer: 'Not a diagnosis.',
+          patient_id: 1,
+        }}
+      />,
+    )
+    expect(screen.getByText('Recheck sugar: HbA1c 8.1 %, above range.')).toBeInTheDocument()
+    expect(screen.queryByText(/CBC \(2 Nov\)/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Sources (1)' }))
+    expect(screen.getByText('CBC (2 Nov): HbA1c 8.1 %')).toBeInTheDocument()
+    expect(screen.getByText('unverified')).toBeInTheDocument()
+    expect(screen.getByText(/Written by AI from 1 recorded facts/)).toBeInTheDocument()
+  })
+
+  it('says so when nothing is new', async () => {
+    const { SummaryBullets } = await import('../components/summaries/SummaryBullets')
+    render(
+      <SummaryBullets
+        summary={{ since: '', since_label: 'since the last visit on 1 Nov', engine: 'deterministic', bullets: [], facts: [], disclaimer: '', patient_id: 1 }}
+      />,
+    )
+    expect(screen.getByText('Nothing recorded since the last visit on 1 Nov.')).toBeInTheDocument()
+  })
+})

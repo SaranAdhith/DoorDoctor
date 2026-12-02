@@ -19,3 +19,8 @@ pypdf==6.21.4
 pypdfium2==5.14.0
 pytest==8.3.4
 apscheduler==3.11.3
+# Phase 12 Stage 4: the risk model (LightGBM, with scikit-learn for training and evaluation).
+# Imported lazily; without them the rules scorer runs.
+numpy==2.5.5
+scikit-learn==1.9.1
+lightgbm==4.7.0

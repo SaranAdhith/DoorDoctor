@@ -103,3 +103,195 @@ FACT_VALUE_MAX: Final = 200
 FACT_UNIT_MAX: Final = 30
 FACT_QUOTE_MAX: Final = 300
 REJECTION_REASON_MAX: Final = 255
+
+# --------------------------------------------------------------------------
+# Layer 1b — summaries (Stage 3)
+# --------------------------------------------------------------------------
+
+#: The nurse brief covers everything since the patient's last completed visit.
+#: With no completed visit yet, it falls back to this many days, and says so.
+BRIEF_FALLBACK_DAYS: Final = 30
+BRIEF_MAX_BULLETS: Final = 8
+SUMMARY_MAX_BULLETS: Final = 12
+#: Admin summary windows, by the key the API accepts.
+SUMMARY_WINDOWS_DAYS: Final[dict[str, int]] = {"7d": 7, "30d": 30, "90d": 90}
+SUMMARY_DEFAULT_WINDOW: Final = "30d"
+
+#: The fact list is capped so a prompt stays small; the most important kinds
+#: (documents, alerts) are gathered first and survive the cap.
+FACTS_MAX: Final = 40
+#: A nurse note is quoted, never interpreted, and quoted only this far.
+NOTE_QUOTE_MAX: Final = 300
+#: A bullet longer than this is a model that stopped summarising.
+BULLET_MAX_CHARS: Final = 280
+
+#: A change between the first and last reading in the window smaller than this
+#: is "steady", not a trend worth a nurse's attention. Per `Vital` attribute.
+READING_CHANGE_FLOOR: Final[dict[str, float]] = {
+    "systolic_bp": 5.0,
+    "blood_glucose": 15.0,
+    "spo2": 1.5,
+    "heart_rate": 5.0,
+    "temperature": 0.5,
+    "weight": 1.0,
+}
+
+#: The brief is written while a nurse waits on a doorstep; the admin summary
+#: while an admin waits on a page. Reasoning models spend tokens before they
+#: answer, so the budget is generous and the timeout is not.
+SUMMARY_LLM_TIMEOUT_S: Final = 12.0
+SUMMARY_LLM_MAX_TOKENS: Final = 1800
+#: How many generated briefs are kept in memory, keyed by their exact facts.
+SUMMARY_CACHE_SIZE: Final = 256
+
+# --- Ask DoorDoctor (Stage 3d) ---------------------------------------------------
+#: Verified document facts the family assistant may quote: this recent, this many.
+ASSISTANT_DOCUMENT_DAYS: Final = 90
+ASSISTANT_DOCUMENT_FACTS_MAX: Final = 20
+
+#: Words that turn a summary line from "what was recorded, and what to check"
+#: into clinical reasoning or a treatment instruction. Naming something to
+#: monitor for ("monitor for hypotension") is a nurse's ordinary vocabulary and
+#: is allowed; explaining a cause, or telling the nurse to treat or give, isn't. A line containing any of them is rejected, and with
+#: it the whole LLM answer: the brief points at things, it doesn't explain them.
+#: Matched case-insensitively on word boundaries, so "due to" doesn't catch
+#: "due today". A trailing `*` marks a stem: "indicat*" catches "indicates".
+SPECULATIVE_PHRASES: Final[tuple[str, ...]] = (
+    "may explain", "could explain", "might explain", "explains",
+    "may contribute", "could contribute", "contributing to",
+    "may be due", "due to", "caused by", "because of",
+    "suggest*", "indicat*", "consistent with", "likely", "probabl*",
+    "diagnos*", "treat*", "administer*",
+)
+
+# --------------------------------------------------------------------------
+# Layer 3 — deterioration risk (Stage 4)
+# --------------------------------------------------------------------------
+
+#: The question the score answers: "will this patient raise a warning-or-worse
+#: alert in the next N days?" The label in training and the horizon stored on
+#: every `RiskScore` row both come from here.
+RISK_HORIZON_DAYS: Final = 7
+#: Alert severities that count as the event. `info` is a notice, not an event.
+RISK_EVENT_SEVERITIES: Final[frozenset[str]] = frozenset({"warning", "critical"})
+
+#: Tiers are set by capacity, not by a fixed probability cutoff: if admins can
+#: follow up on N patients a week, "high" must mean N patients. (Decision 6.)
+RISK_HIGH_SHARE: Final = 0.10
+RISK_MEDIUM_SHARE: Final = 0.20
+#: …but never call someone "high" on a probability this low, even when they are
+#: in the top slice of a healthy population.
+RISK_HIGH_MIN_PROBABILITY: Final = 0.20
+RISK_MEDIUM_MIN_PROBABILITY: Final = 0.08
+
+#: Windows the features look back over.
+RISK_SHORT_DAYS: Final = 7
+RISK_LONG_DAYS: Final = 30
+#: `days_since_*` features are capped here, and "never" is encoded as this too.
+RISK_DAYS_SINCE_CAP: Final = 90
+#: Fewer readings than this in a window → the slope is not computed (0.0).
+RISK_MIN_POINTS_FOR_SLOPE: Final = 3
+
+#: The vital measures that get trend features, in order.
+RISK_TREND_MEASURES: Final[tuple[str, ...]] = (
+    "systolic_bp",
+    "blood_glucose",
+    "spo2",
+    "weight",
+    "heart_rate",
+)
+
+#: Plain-words names for the top-factor explanation. Keyed by feature name.
+RISK_FEATURE_WORDS: Final[dict[str, str]] = {
+    "systolic_bp_slope_7": "blood pressure moving over the last week",
+    "systolic_bp_slope_30": "blood pressure rising over the last month",
+    "systolic_bp_std_30": "blood pressure swinging between readings",
+    "systolic_bp_vs_baseline": "blood pressure above the patient's usual",
+    "blood_glucose_slope_7": "blood sugar moving over the last week",
+    "blood_glucose_slope_30": "blood sugar rising over the last month",
+    "blood_glucose_std_30": "blood sugar swinging between readings",
+    "blood_glucose_vs_baseline": "blood sugar above the patient's usual",
+    "spo2_slope_7": "oxygen level moving over the last week",
+    "spo2_slope_30": "oxygen level falling over the last month",
+    "spo2_std_30": "oxygen level swinging between readings",
+    "spo2_vs_baseline": "oxygen level below the patient's usual",
+    "weight_slope_7": "weight changing over the last week",
+    "weight_slope_30": "weight changing over the last month",
+    "weight_std_30": "weight swinging between readings",
+    "weight_vs_baseline": "weight different from the patient's usual",
+    "heart_rate_slope_7": "heart rate moving over the last week",
+    "heart_rate_slope_30": "heart rate rising over the last month",
+    "heart_rate_std_30": "heart rate swinging between readings",
+    "heart_rate_vs_baseline": "heart rate different from the patient's usual",
+    "out_of_range_share_7": "readings outside the watched range this week",
+    "out_of_range_share_30": "readings outside the watched range this month",
+    "adherence_7": "medicines taken this week",
+    "adherence_30": "medicines taken this month",
+    "adherence_change": "medicine-taking falling compared with last month",
+    "missed_visits_30": "missed or cancelled visits",
+    "days_since_visit": "time since the last completed visit",
+    "alerts_7": "alerts in the last week",
+    "alerts_30": "alerts in the last month",
+    "critical_alerts_30": "critical alerts in the last month",
+    "days_since_alert": "a recent alert",
+    "mood_screen": "the latest mood screen",
+    "safety_score": "a low Safety Score",
+    "flagged_document_facts": "out-of-range results in uploaded documents",
+    "age": "age",
+}
+
+#: The fallback scorer: a hand-weighted logistic over the same features. Every
+#: weight is ASSUMED and exists so the layer works with no model file; the row
+#: is stamped `rules-v1` so nobody mistakes it for the trained model.
+RULES_INTERCEPT: Final = -3.2
+RULES_WEIGHTS: Final[dict[str, float]] = {
+    "out_of_range_share_7": 2.2,
+    "out_of_range_share_30": 1.6,
+    "adherence_change_drop": 2.0,   # max(0, -adherence_change)
+    "adherence_low_7": 1.4,         # max(0, 0.8 - adherence_7)
+    "alerts_7": 0.6,
+    "critical_alerts_30": 0.5,
+    "recent_alert": 0.9,            # 1 if the last alert was within 3 days
+    "missed_visits_30": 0.3,
+    "systolic_slope_30": 0.08,      # per mmHg/day, positive only
+    "glucose_slope_30": 0.02,       # per mg/dL/day, positive only
+    "spo2_vs_baseline_drop": 0.25,  # per point below baseline
+    "low_safety_score": 0.8,        # 1 if score < 60
+    "positive_mood_screen": 0.4,    # 1 if the latest screen total >= 3
+    "flagged_document_facts": 0.3,
+}
+RULES_MODEL_VERSION: Final = "rules-v1"
+RULES_RECENT_ALERT_DAYS: Final = 3
+RULES_LOW_SAFETY_SCORE: Final = 60
+RULES_ADHERENCE_TARGET: Final = 0.8
+RULES_POSITIVE_MOOD_TOTAL: Final = 3
+
+#: How many factors an explanation names.
+RISK_TOP_FACTORS: Final = 3
+
+# --- training data (synth.py) and training (train.py) -----------------------
+SYNTH_PATIENTS: Final = 500
+SYNTH_DAYS: Final = 180
+SYNTH_SEED: Final = 12
+#: A synthetic patient's trajectory, and how common each is. ASSUMED: a mostly
+#: stable cohort with a minority following each route to trouble.
+SYNTH_ARCHETYPES: Final[dict[str, float]] = {
+    "stable": 0.45,
+    "slow_decline": 0.20,
+    "non_adherence": 0.15,
+    "acute": 0.08,
+    "recovery": 0.12,
+}
+#: Scoring dates are sampled every this many days, from day `RISK_LONG_DAYS`.
+TRAIN_SAMPLE_EVERY_DAYS: Final = 3
+#: Patients whose ids are in the last share are the held-out test set, and rows
+#: dated in the last share of days are *also* held out (split by patient and by
+#: time, so neither leaks).
+TRAIN_TEST_PATIENT_SHARE: Final = 0.25
+TRAIN_TEST_DAY_SHARE: Final = 0.25
+#: Capacity used for precision@k in the evaluation, as a share of the cohort.
+EVAL_CAPACITY_SHARE: Final = 0.10
+
+RISK_MODEL_FILENAME: Final = "model-v1.txt"
+RISK_MODEL_CARD_FILENAME: Final = "model-card.json"
+RISK_MODEL_VERSION: Final = "lgbm-v1"

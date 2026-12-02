@@ -62,6 +62,20 @@ def _add_document_worker(scheduler: BackgroundScheduler) -> None:
     )
 
 
+def _add_risk_job(scheduler: BackgroundScheduler) -> None:
+    """Phase 12 -- recompute every patient's risk score overnight."""
+    from .intelligence.risk import service as risk_service
+
+    scheduler.add_job(
+        risk_service.scheduled_tick,
+        CronTrigger(hour=2, minute=0, timezone=IST),
+        id="risk-recompute",
+        replace_existing=True,
+        misfire_grace_time=6 * 60 * 60,
+        coalesce=True,
+    )
+
+
 def start() -> None:
     """Start the background scheduler, unless it is switched off.
 
@@ -74,7 +88,8 @@ def start() -> None:
     # Phase 12: the document worker is its own switch. Both off is exactly the
     # old "disabled by configuration" path, so the suite still starts no thread.
     documents = settings.intelligence_worker_enabled and settings.documents_enabled
-    if not reports and not documents:
+    risk = settings.intelligence_worker_enabled and settings.risk_enabled
+    if not reports and not documents and not risk:
         logger.info("Report scheduler disabled by configuration")
         return
     if _scheduler is not None:  # pragma: no cover - defensive against a double start
@@ -83,6 +98,8 @@ def start() -> None:
     _scheduler = BackgroundScheduler(timezone=IST)
     if documents:
         _add_document_worker(_scheduler)
+    if risk:
+        _add_risk_job(_scheduler)
     if not reports:
         _scheduler.start()
         logger.info("Report scheduler disabled by configuration; document worker started")

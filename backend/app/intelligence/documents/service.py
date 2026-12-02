@@ -152,7 +152,7 @@ def serialize(document: Document, user: User) -> dict[str, Any]:
     return body
 
 
-_IN_RECORD = frozenset({FactStatus.CONFIRMED, FactStatus.EDITED, FactStatus.ADDED})
+_IN_RECORD = FactStatus.in_record()
 
 
 def serialize_fact(fact: ExtractedFact, *, with_review: bool) -> dict[str, Any]:

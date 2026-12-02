@@ -38,6 +38,11 @@ from ..models import (
     Alert,
     AlertSeverity,
     AlertStatus,
+    Document,
+    DocumentStatus,
+    ExtractedFact,
+    FactKind,
+    FactStatus,
     Nurse,
     NurseStatus,
     Patient,
@@ -67,6 +72,11 @@ FAMILY_WINDOW: Final = "7d"
 
 MEDICINE_WINDOW_DAYS: Final = 30
 """Adherence over a week is too few doses to be worth a sentence."""
+
+# Phase 12: verified document facts the family assistant may quote. Read through
+# `app.models`, never `app.intelligence` — the boundary test holds this file to it.
+DOCUMENT_WINDOW_DAYS: Final = 90
+MAX_DOCUMENT_FACTS_IN_PACK: Final = 20
 
 MAX_ALERTS_IN_PACK: Final = 5
 MAX_NURSES_IN_PACK: Final = 20
@@ -334,6 +344,7 @@ def build_family_pack(db: Session, user: User, patient: Patient | None) -> Conte
 
     _add_family_nurse(db, patient, pack)
     _add_family_alerts(db, patient, first, pack)
+    _add_family_documents(db, patient, first, pack)
     _add_family_account(db, user, pack)
     return pack
 
@@ -406,6 +417,92 @@ def _add_family_alerts(db: Session, patient: Patient, first: str, pack: ContextP
         {"open_count": len(open_alerts), "recent": described},
         *lines,
     )
+
+
+def _number_text(value: float | None) -> str:
+    return f"{value:g}" if value is not None else ""
+
+
+def _family_document_line(fact: ExtractedFact, document: Document) -> tuple[str, dict[str, Any]] | None:
+    """One verified fact, in the family's words. `None` drops it.
+
+    A **prescription is described as what the document lists**, never as what
+    the patient takes: the schedule nurses give doses from is the admin-managed
+    medicine list, and the two must not be confused in a family's mind.
+    """
+    when = _day(document.document_date) if document.document_date else _day(document.verified_at or document.created_at)
+    value = fact.value_text or _number_text(fact.value_num)
+    unit = f" {fact.unit}" if fact.unit and fact.unit not in value else ""
+
+    if fact.kind == FactKind.MEDICATION:
+        line = f"The prescription from {when} lists {fact.label}" + (f", {value}{unit}" if value else "") + "."
+        kind = "prescription"
+    elif fact.kind in (FactKind.LAB_VALUE, FactKind.VITAL_SIGN):
+        line = f"A test report from {when} showed {fact.label} {value}{unit}"
+        if fact.ref_low is not None and fact.ref_high is not None:
+            expected = f"{_number_text(fact.ref_low)} to {_number_text(fact.ref_high)}"
+            if fact.out_of_range:
+                above = fact.value_num is not None and fact.value_num > fact.ref_high
+                line += f", which is {'above' if above else 'below'} the expected range of {expected}."
+            else:
+                line += f", within the expected range of {expected}."
+        else:
+            line += "."
+        kind = "test_result"
+    else:
+        line = f"A document from {when} notes {fact.label}" + (f": {value}" if value else "") + "."
+        kind = "note"
+
+    # The family register is enforced, not hoped for: a label the document
+    # wrote in clinical words stays out of the family's pack.
+    if summary_service.contains_clinical_language(line):
+        return None
+    return line, {
+        "kind": kind,
+        "label": fact.label,
+        "value": value,
+        "unit": fact.unit,
+        "on": when,
+        "out_of_range": fact.out_of_range,
+        "document": document.title,
+    }
+
+
+def _add_family_documents(db: Session, patient: Patient, first: str, pack: ContextPack) -> None:
+    """Verified facts from documents the care team checked (Phase 12).
+
+    Only facts a person put in the record, only from verified documents, only
+    recent ones. Raw OCR text and unconfirmed proposals never reach the pack.
+    """
+    since = now() - timedelta(days=DOCUMENT_WINDOW_DAYS)
+    rows = db.execute(
+        select(ExtractedFact, Document)
+        .join(Document, ExtractedFact.document_id == Document.id)
+        .where(
+            Document.patient_id == patient.id,
+            Document.status == DocumentStatus.VERIFIED,
+            Document.verified_at >= since,
+            ExtractedFact.status.in_(FactStatus.in_record()),
+        )
+        .order_by(Document.verified_at.desc(), ExtractedFact.id)
+        .limit(MAX_DOCUMENT_FACTS_IN_PACK)
+    ).all()
+
+    lines: list[str] = []
+    items: list[dict[str, Any]] = []
+    for fact, document in rows:
+        described = _family_document_line(fact, document)
+        if described is not None:
+            lines.append(described[0])
+            items.append(described[1])
+    if not lines:
+        lines.append(f"No checked test reports or prescriptions for {first} in the last {DOCUMENT_WINDOW_DAYS} days.")
+    else:
+        lines.append(
+            "These come from documents the care team has checked. A prescription shows what a "
+            "doctor wrote; the medicines DoorDoctor nurses give are the ones on the medicine schedule."
+        )
+    pack.add("documents", {"items": items, "window_days": DOCUMENT_WINDOW_DAYS}, *lines)
 
 
 def _add_family_account(db: Session, user: User, pack: ContextPack) -> None:
@@ -496,7 +593,29 @@ def build_admin_pack(db: Session, user: User) -> ContextPack:
     _add_admin_alerts(db, pack)
     _add_admin_nurses(db, pack)
     _add_admin_revenue(db, pack)
+    _add_admin_documents(db, pack)
     return pack
+
+
+def _add_admin_documents(db: Session, pack: ContextPack) -> None:
+    """Phase 12: the document review queue, as a count and an age."""
+    waiting = list(
+        db.scalars(
+            select(Document.created_at)
+            .where(Document.status.in_([DocumentStatus.EXTRACTED, DocumentStatus.NEEDS_MANUAL]))
+            .order_by(Document.created_at)
+        )
+    )
+    if not waiting:
+        pack.add("documents", {"waiting": 0}, "No uploaded documents are waiting for review.")
+        return
+    oldest_days = max(0, (now() - waiting[0]).days)
+    pack.add(
+        "documents",
+        {"waiting": len(waiting), "oldest_days": oldest_days},
+        f"{len(waiting)} uploaded {_plural(len(waiting), 'document')} {'is' if len(waiting) == 1 else 'are'} "
+        f"waiting for review; the oldest has waited {oldest_days} {_plural(oldest_days, 'day')}.",
+    )
 
 
 def _add_admin_board(db: Session, user: User, pack: ContextPack) -> None:

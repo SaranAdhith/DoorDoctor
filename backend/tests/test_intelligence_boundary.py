@@ -22,6 +22,8 @@ ALLOWED_IMPORTERS: dict[str, str] = {
     "app.scheduler": "runs the document worker",
     "app.services.privacy_service": "registers Phase 12 datasets so erasure covers them",
     "app.routers.documents": "a Phase 12 router",
+    "app.routers.intelligence_summaries": "a Phase 12 router",
+    "app.routers.risk": "a Phase 12 router",
 }
 
 

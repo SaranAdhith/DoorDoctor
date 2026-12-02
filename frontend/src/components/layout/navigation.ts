@@ -116,6 +116,7 @@ export const NAV_BY_ROLE: Record<Role, NavSection[]> = {
       items: [
         { to: '/admin/labs', label: 'Labs', icon: FlaskConical },
         { to: '/admin/documents', label: 'Documents', icon: FileStack, badge: 'documents' },
+        { to: '/admin/risk', label: 'Risk this week', icon: TrendingUp },
         { to: '/admin/care', label: 'Care managers', icon: UsersRound },
       ],
     },

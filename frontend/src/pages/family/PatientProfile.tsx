@@ -1,6 +1,8 @@
 import { useParams } from 'react-router-dom'
 
 import { patientsApi } from '../../api/patients'
+import { useAuth } from '../../auth/AuthContext'
+import { ClinicalSummaryPanel } from '../../components/summaries/ClinicalSummaryPanel'
 import { useAsync } from '../../hooks/useAsync'
 import { METRIC_LABELS, METRIC_UNITS, formatDate, formatDateTime, formatNumber } from '../../lib/format'
 import { bloodPressure } from '../../lib/vitals'
@@ -12,6 +14,7 @@ export function PatientProfile() {
   const id = Number(patientId)
 
   const dashboard = useAsync(() => patientsApi.dashboard(id), [id])
+  const { user } = useAuth()
 
   if (dashboard.loading) return <LoadingScreen label="Loading patient" />
   if (dashboard.error) return <ErrorState message={dashboard.error} onRetry={() => void dashboard.reload()} />
@@ -27,6 +30,9 @@ export function PatientProfile() {
           {patient.age} years · {patient.gender} · {patient.address}
         </p>
       </div>
+
+      {/* Phase 12 — admins only; the family's own summary is on their dashboard. */}
+      {user?.role === 'admin' && <ClinicalSummaryPanel patientId={patient.id} />}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title="Profile">

@@ -512,6 +512,13 @@ class FactStatus(str, Enum):
     REJECTED = "rejected"
     ADDED = "added"
 
+    @classmethod
+    def in_record(cls) -> frozenset["FactStatus"]:
+        """The statuses that make a fact part of the patient's record: a person
+        confirmed, corrected or entered it. The single definition — the document
+        layer, the summaries and the assistant all ask here."""
+        return frozenset({cls.CONFIRMED, cls.EDITED, cls.ADDED})
+
 
 class FactSource(str, Enum):
     """Who proposed the fact. A table row is read exactly as the page laid it
@@ -520,3 +527,12 @@ class FactSource(str, Enum):
     TABLE = "table"
     LLM = "llm"
     MANUAL = "manual"
+
+
+class RiskTier(str, Enum):
+    """Who to look at first this week. Set by capacity (the top slice of the
+    population), not by a fixed probability — see `intelligence/risk/tiers.py`."""
+
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"

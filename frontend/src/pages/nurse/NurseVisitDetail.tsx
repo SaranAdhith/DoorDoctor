@@ -10,6 +10,7 @@ import { EmergencyBlock, Phq2Form } from '../../components/clinical'
 import { MedicationLogRow } from '../../components/forms/MedicationLogRow'
 import { DosePhotoButton, LocationBadge } from '../../components/trust'
 import { VisitDocumentsCard } from '../../components/documents/VisitDocumentsCard'
+import { NurseBriefCard } from '../../components/summaries/NurseBriefCard'
 import { VitalsForm } from '../../components/forms/VitalsForm'
 import { useAsync } from '../../hooks/useAsync'
 import { formatDateTime, formatNumber, formatTime } from '../../lib/format'
@@ -290,6 +291,9 @@ export function NurseVisitDetail() {
       {/* Permanent on every clinical screen (§4.9). A nurse standing in
           somebody's home is the person most likely to need it. */}
       <EmergencyBlock compact />
+
+      {/* Phase 12 — what's new since the last visit. Self-fetching; hides on error. */}
+      <NurseBriefCard visitId={data.id} />
 
       {lastResultMessage && (
         <div

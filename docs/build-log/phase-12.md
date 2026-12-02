@@ -823,3 +823,83 @@ No existing response shape changes; `/visits/{id}/brief` and the family summary 
    patient with no completed visit yet, the brief falls back to the last 30 days, and says so.
 2. ⬜ **A one-click "add to the medicine schedule"** for verified prescription medicines? Proposed:
    **not in Stage 3.** It changes what nurses administer, so it deserves its own change.
+
+---
+
+## Stage 3: how it went (2026-11-11) — uncommitted
+
+### What shipped
+
+| Area | Files |
+|---|---|
+| Fact list | `intelligence/summaries/facts.py`: documents (verified; plus `[unverified]` for admins), alerts, medication changes, doses not given, latest reading, trends past a noise floor, the last visit with notes **quoted**. Capped at 40, most important kinds first. Document facts say what they are: *"Prescription … lists"*, *"Report … shows"*, *"Document … notes"* |
+| Grounding | `intelligence/summaries/grounding.py`: the whole LLM answer is rejected if any line is uncited, cites an unknown fact, states a number that isn't in a fact it cites, is over 280 characters, or **explains a cause or tells the nurse to treat or give** (`SPECULATIVE_PHRASES`, word-boundary matched; "monitor for low BP" is allowed). Inline "(F1)" markers are stripped |
+| Writer | `intelligence/summaries/writer.py`: deterministic bullets (flagged first) or Groq; both outcomes cached by the exact fact list, so a reload doesn't call the model again |
+| Endpoints | `GET /visits/{id}/ai-brief` (assigned nurse, admin; family 403) and `GET /patients/{id}/clinical-summary?window=7d\|30d\|90d` (admin), in the new `routers/intelligence_summaries.py` |
+| Nurse brief | Since the last completed visit; 30 days and a note if there's none. Never an unverified fact |
+| Ask DoorDoctor | Family pack gains verified document facts (90 days, max 20) in family words, with clinical labels filtered out and prescriptions phrased as "the prescription lists"; admin pack gains the review-queue count. Intents `test_results`, `prescription` (family) and `documents_to_review` (admin), each with a rule-based answer. `FactStatus.in_record()` is the single "in the record" definition |
+| Frontend | `NurseBriefCard` at the top of the nurse visit screen (hides itself on error), `ClinicalSummaryPanel` with a 7/30/90-day switch on the admin patient page, `SummaryBullets` with per-bullet **Sources** and "unverified" labels |
+
+### What live testing changed
+
+The first live brief (real data, `gpt-oss-120b`) passed every number check but read *"low BP may
+explain giddiness"*, *"bradycardia could contribute"* and *"verify the patient took 2 sachets
+DRS"*. Numbers can be grounded while the reasoning isn't, so:
+
+1. document facts now say whether they are a prescription, a report or a note;
+2. the prompt forbids causes, treatment and "was given" for a prescription;
+3. grounding enforces it with a phrase check. A first version blocked plain nursing terms
+   ("monitor for hypotension") and let "treat possible hypoglycemia" through; it was tuned to
+   block causes, diagnoses, treating and administering, and to allow naming what to monitor for.
+
+After tuning, the live nurse brief was accepted in 3.1 s (0.2 s from the cache) and reads as
+checks: *"Check blood pressure: 110/70 recorded on 11 Nov, lower than prior 132/84 on 3 Nov."* The
+admin summary fell back to the deterministic version on that run, which is the designed outcome
+when the model's answer fails a check.
+
+### Results
+
+- **Backend: 961 passed, 2 failed** (the WeasyPrint PDF tests, unchanged since before Phase 12).
+  New: `test_summaries.py` (40), and the existing 90 assistant tests all still pass, including the
+  rule that every suggestion chip matches its own intent.
+- **Frontend:** `tsc` clean, build clean, **155 / 155** vitest.
+
+### Data note from live testing
+
+The handwritten test prescription (patient *Vivek S., 19/M*) was verified onto Lakshmi's record,
+with "DRS" left uncorrected, so it now appears in her brief and summary. That is the case
+**Reject → "Wrong patient"** exists for; the record was left for the founder to decide.
+
+---
+
+## Stage 4: how it went (2026-12-02) — uncommitted
+
+### What shipped
+
+| Area | Files |
+|---|---|
+| Constants | `core/intelligence.py` Layer 3 section: horizon (7 days), event severities (warning+), tier shares (10% / 20%) with probability floors, rules weights, synth and training settings |
+| Model | `models/risk.py` `RiskScore` (new table, history kept, `model_version` and the exact feature vector on every row); `RiskTier` enum |
+| Features | `intelligence/risk/features.py`: **one** `features_at(bundle, as_of)` for training and scoring, 35 features, strictly past data. Out-of-range is judged by the live `evaluate_thresholds` |
+| Scoring | `scorer.py` loads the committed LightGBM model lazily and falls back to `rules.py` (`rules-v1`) if the file or package is missing or corrupt; `explain.py` names the top 3 factors that *raise* risk (LightGBM `pred_contrib`); `tiers.py` ranks by capacity |
+| Training | `synth.py` writes `ml_synth.db` (gitignored) using the real threshold engine and alert constructor; archetypes stable / slow decline / non-adherence / acute / recovery, with the care team responding after the first alert. `train.py` splits by patient **and** time |
+| API | `GET /admin/risk`, `/admin/risk/patients/{id}`, `/admin/risk/model`, `POST /admin/risk/recompute` (admin only); nightly job at 02:00 IST |
+| Nurse brief | gains `risk_tier` only: no probability, no factors |
+| Privacy | `risk` dataset in the erasure/export registry |
+| Frontend | `AdminRisk` page ("Risk this week"), `RiskTierBadge`, tier chip on the nurse brief card |
+
+### Evaluation (synthetic data, 500 patients x 180 days, held-out patients and later dates)
+
+All rows: LightGBM AUROC 0.89, precision@10% 0.43 against a 0.08 base rate; logistic 0.85; rules-v1 0.79; "alerts in last 7 days" 0.68.
+
+**First-event slice** (no alert in the previous 30 days, so "already alerting" can't be the answer): LightGBM AUROC 0.84, precision@10% 0.15 against a 0.03 base rate (about 4.7x lift); logistic 0.71; rules-v1 0.66. Full tables, reliability bins and top features are in `artifacts/model-card.json`.
+
+An earlier generator let drifting patients stay in breach for the rest of the window, which gave AUROC 0.97 and precision 0.97: a score for "is she already alerting". It was changed so the care team responds after the first alert, and the numbers above are from the corrected one.
+
+**Honesty line:** these results show the method works and the system is built correctly, not that it predicts real patients. The Safety Score is not computed in the synthetic cohort, so the trained model has learned nothing about it (the rules scorer does use it), and the Safety Score could not be compared as a predictor. Calibration is rough at the top (few rows above 0.4, under-confident there).
+
+### Retrain
+`python -m app.intelligence.risk.train --regenerate` (about 5 minutes, mostly generation).
+
+### Left for later
+Patient-page risk history sparkline; model-drift monitoring on real data.

@@ -68,6 +68,10 @@ class Settings(BaseSettings):
     # The background document worker. False under tests, for the same reason
     # as the report scheduler: a suite must not start a thread per client.
     intelligence_worker_enabled: bool = Field(default=True, alias="INTELLIGENCE_WORKER_ENABLED")
+    # Layer 3 (Phase 12): deterioration risk. Empty path -> the committed model
+    # in app/intelligence/risk/artifacts; a missing file -> the rules scorer.
+    risk_enabled: bool = Field(default=True, alias="RISK_ENABLED")
+    risk_model_path: str = Field(default="", alias="RISK_MODEL_PATH")
 
     @field_validator("cors_origins")
     @classmethod
