@@ -6,7 +6,6 @@ the thing that rots silently as a codebase grows — so it is asserted against t
 mapper registry rather than against a list somebody remembers to update.
 """
 
-import pytest
 from sqlalchemy import select
 
 from app.core.ops import CONSENT_KINDS, CONSENT_POLICY_VERSION, ERASURE_RETAINS
@@ -16,8 +15,6 @@ from app.models import (
     AuditAction,
     AuditEvent,
     Consent,
-    ErasureRequest,
-    ErasureStatus,
     Patient,
     Vital,
 )

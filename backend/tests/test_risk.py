@@ -17,7 +17,7 @@ from sqlalchemy import select
 
 from app.config import settings
 from app.intelligence.risk import explain, features, rules, scorer, service, tiers
-from app.models import Alert, AlertSeverity, Patient, RiskScore, RiskTier, Visit, Vital
+from app.models import AlertSeverity, Patient, RiskScore, RiskTier, Vital
 from app.services import alert_service, privacy_service
 
 

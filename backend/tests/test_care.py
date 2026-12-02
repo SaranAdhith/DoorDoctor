@@ -18,7 +18,7 @@ from app.models import (
 )
 from app.services import care_service
 
-from .conftest import DEMO_PASSWORD, auth, login
+from .conftest import auth, login
 
 
 @pytest.fixture

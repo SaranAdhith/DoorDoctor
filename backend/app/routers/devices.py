@@ -10,9 +10,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, Request, status
 
-from ..core import clinical
 from ..core.dependencies import (
-    AdminUser,
     CurrentUser,
     DbSession,
     FamilyOrAdminUser,

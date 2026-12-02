@@ -160,7 +160,7 @@ def table_facts(page: str, page_no: int | None = None) -> list[ProposedFact]:
             continue
 
         for row in rows:
-            cell = lambda i: row[i].strip() if i is not None and i < len(row) else ""  # noqa: E731
+            cell = lambda i: row[i].strip() if i is not None and i < len(row) else ""  # noqa: E731, B023 - called within this iteration only
             label, result = cell(name_col), cell(result_col)
             if not label or not result:
                 continue

@@ -50,7 +50,6 @@ from ..models import (
     Subscription,
     SubscriptionStatus,
     User,
-    UserRole,
     VerificationStatus,
     Visit,
     VisitStatus,

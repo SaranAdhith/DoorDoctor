@@ -412,7 +412,7 @@ def test_another_family_sees_nothing_and_learns_nothing(client, family_headers, 
     stranger = auth(login(client, other_family["email"]))
 
     assert client.get(f"/api/v1/documents/{document_id}", headers=stranger).status_code == 404
-    assert client.get(f"/api/v1/documents/99999", headers=stranger).status_code == 404
+    assert client.get("/api/v1/documents/99999", headers=stranger).status_code == 404
     assert client.get(f"/api/v1/patients/{patient_id}/documents", headers=stranger).status_code == 404
     assert upload(client, stranger, patient_id, make_pdf([LAB_TEXT])).status_code == 404
 

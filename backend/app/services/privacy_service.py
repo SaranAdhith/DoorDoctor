@@ -39,7 +39,6 @@ from ..models import (
     Alert,
     Attachment,
     AuditAction,
-    AuditEvent,
     AssistantMessage,
     CareAssignment,
     CareCircleMember,

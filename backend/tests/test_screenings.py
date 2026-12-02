@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from app.core import clinical
 from app.core.exceptions import BadRequestError
-from app.models import Alert, FollowUpTask, Patient, TaskKind, TaskStatus
+from app.models import Alert, FollowUpTask, TaskKind, TaskStatus
 from app.services import screening_service
 
 from .conftest import auth, login

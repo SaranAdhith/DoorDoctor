@@ -14,7 +14,7 @@ What has to be true:
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import pytest
 from sqlalchemy import select
@@ -23,7 +23,7 @@ from app.intelligence.documents import ocr_engine
 from app.intelligence.summaries import facts as fact_list
 from app.intelligence.summaries import grounding, writer
 from app.intelligence.summaries.facts import Fact, FactList
-from app.models import Document, ExtractedFact, FactStatus, Visit, VisitStatus
+from app.models import FactStatus, Visit, VisitStatus
 from app.services import assistant_context, assistant_fallback, assistant_intents
 from tests.test_document_facts import CHANDRA_LAB, _upload_and_read
 

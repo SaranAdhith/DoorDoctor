@@ -47,7 +47,6 @@ from ..models import (
     CareManagerKind,
     DeviceKind,
     HospitalBookingStatus,
-    Patient,
     SafetyScore,
     User,
     UserRole,

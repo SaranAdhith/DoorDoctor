@@ -5,9 +5,9 @@ from typing import Any, Literal
 from fastapi import APIRouter, status
 from sqlalchemy import select
 
-from ..core.dependencies import CurrentUser, DbSession, authorize_patient, require_family_or_admin
+from ..core.dependencies import CurrentUser, DbSession, authorize_patient
 from ..core.exceptions import ForbiddenError
-from ..models import Patient, PatientThreshold, User, UserRole, VitalMetric
+from ..models import Patient, PatientThreshold, UserRole, VitalMetric
 from ..schemas.medication import MedicationCreate, MedicationOut
 from ..schemas.patient import (
     AdherenceOut,

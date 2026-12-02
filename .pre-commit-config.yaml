@@ -1,0 +1,55 @@
+# Local checks that run before a commit or push.  One-time setup:
+#
+#     pip install pre-commit        # or: pipx install pre-commit
+#     pre-commit install            # installs all three hook types below
+#
+# Run everything by hand at any time:  pre-commit run --all-files
+# CI runs the same secret scan and lint again (.github/workflows), so skipping
+# a local hook only moves the failure to the pull request.
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+default_stages: [pre-commit]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ["--maxkb=1500"]
+      - id: check-yaml
+      - id: check-json
+        exclude: ^frontend/(tsconfig.*\.json)$ # tsconfig allows comments
+
+  # Secrets: scans what is about to be committed (staged changes only).
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.24.2
+    hooks:
+      - id: gitleaks
+
+  # Lint: real bugs and security smells only (see backend/ruff.toml).
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.11.12
+    hooks:
+      - id: ruff
+        args: ["--config", "backend/ruff.toml"]
+        files: ^backend/.*\.py$
+
+  - repo: local
+    hooks:
+      # STATE.md: one author, no tool or assistant attribution in a commit.
+      - id: no-coauthor-trailer
+        name: no Co-Authored-By trailer
+        language: pygrep
+        entry: '(?im)^co-authored-by:'
+        args: [--multiline]
+        stages: [commit-msg]
+
+      # Slower checks run on push, not on every commit.
+      - id: frontend-typecheck
+        name: frontend typecheck
+        language: system
+        entry: bash -c 'cd frontend && npx tsc -p tsconfig.json --noEmit'
+        files: ^frontend/src/
+        pass_filenames: false
+        stages: [pre-push]

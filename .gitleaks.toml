@@ -1,0 +1,26 @@
+# Extends gitleaks' built-in rules; only adds allowances for known, public,
+# non-secret values so the scanner stays quiet enough to be believed.
+title = "DoorDoctor gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Published demo values and placeholders"
+paths = [
+  '''\.env\.example$''',
+  '''backend/app/intelligence/risk/artifacts/''',
+  '''package-lock\.json$''',
+]
+regexes = [
+  # The demo accounts' password is published on the login page and in the docs.
+  '''Demo@123''',
+  # The dev default shipped in config.py and .env.example.
+  '''change-this-in-development''',
+]
+
+# Test code reads an `api_key` field out of a JSON response; nothing is hard-coded.
+[[allowlists]]
+description = "api_key response field in device tests"
+targetRules = ["generic-api-key"]
+paths = ['''backend/tests/test_devices\.py''']

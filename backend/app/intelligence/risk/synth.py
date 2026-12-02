@@ -43,7 +43,6 @@ from ...models import (
     MedicationLog,
     MedicationLogStatus,
     Patient,
-    PatientThreshold,
     Screening,
     ScreeningInstrument,
     User,

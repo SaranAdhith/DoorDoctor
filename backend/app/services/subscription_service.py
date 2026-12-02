@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 import secrets
 from calendar import monthrange
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any, Optional
 
 from sqlalchemy import func, select

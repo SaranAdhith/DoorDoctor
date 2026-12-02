@@ -15,7 +15,7 @@ import json
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..core.ops import CHANNEL_DEFAULT_ENABLED, QUIET_HOURS_END, QUIET_HOURS_START

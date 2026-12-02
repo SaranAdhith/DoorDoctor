@@ -34,7 +34,6 @@ from ..models import (
     EscalationEvent,
     EscalationStatus,
     LocationStatus,
-    Medication,
     MedicationLog,
     MedicationLogStatus,
     Nurse,
