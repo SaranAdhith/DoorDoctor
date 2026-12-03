@@ -1,13 +1,13 @@
 fastapi==0.165.1
-uvicorn[standard]==0.34.0
-sqlalchemy==2.0.36
+uvicorn[standard]==0.34.3
+sqlalchemy==2.0.58
 pydantic==2.14.4
-pydantic-settings==2.7.0
-python-dotenv==1.2.2
-PyJWT==2.15.0
+pydantic-settings==2.16.3
+python-dotenv==1.2.4
+PyJWT==2.15.1
 bcrypt==4.2.1
-python-multipart==0.0.31
-httpx==0.28.1
+python-multipart==0.0.34
+httpx==0.29.0
 weasyprint==70.0
 # Phase 10: dose photos are validated by decoding them and re-encoded to strip
 # EXIF. Already present as a WeasyPrint transitive; pinned here because we now
@@ -16,8 +16,8 @@ pillow==13.0.0
 # Phase 12: a PDF's own text layer (exact, no OCR), and rendering scanned pages
 # for OCR. Both ship wheels for Windows and Linux; both are imported lazily.
 pypdf==6.21.4
-pypdfium2==5.14.0
-pytest==9.0.3
+pypdfium2==5.15.2
+pytest==9.2.0
 apscheduler==3.11.3
 # Phase 12 Stage 4: the risk model (LightGBM, with scikit-learn for training and evaluation).
 # Imported lazily; without scikit-learn+lightgbm the rules scorer runs. ortools: Phase 12 routing.
