@@ -139,7 +139,7 @@ DoorDoctor/
 ## 5. Prerequisites
 
 - Python **3.11 or newer**
-- Node.js **18 or newer** (Node 20 recommended) with npm
+- Node.js **22.12 or newer** (Node 24 recommended) with npm. Vitest 5 and Vite 8 need it
 - No external services, accounts or API keys are required.
 
 ---
