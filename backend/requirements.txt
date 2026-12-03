@@ -21,7 +21,7 @@ pytest==9.0.3
 apscheduler==3.11.3
 # Phase 12 Stage 4: the risk model (LightGBM, with scikit-learn for training and evaluation).
 # Imported lazily; without scikit-learn+lightgbm the rules scorer runs. ortools: Phase 12 routing.
-numpy>=2.0,<3
+numpy>=2.5.5,<3
 scikit-learn>=1.5,<2
 lightgbm>=4.5,<5
 ortools>=9.10,<10
