@@ -56,6 +56,10 @@ jobs:
     name: Review new dependencies
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    # TEMPORARY: non-blocking until "Dependency graph" is enabled in the repo's
+    # Settings -> Code security. Remove this line once it is, so a vulnerable
+    # new dependency fails the pull request again.
+    continue-on-error: true
     permissions:
       contents: read
     steps:
