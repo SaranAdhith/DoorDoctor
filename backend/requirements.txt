@@ -16,7 +16,7 @@ pillow==13.0.0
 # Phase 12: a PDF's own text layer (exact, no OCR), and rendering scanned pages
 # for OCR. Both ship wheels for Windows and Linux; both are imported lazily.
 pypdf==6.21.4
-pypdfium2==5.14.0
+pypdfium2==5.15.2
 pytest==9.0.3
 apscheduler==3.11.3
 # Phase 12 Stage 4: the risk model (LightGBM, with scikit-learn for training and evaluation).
