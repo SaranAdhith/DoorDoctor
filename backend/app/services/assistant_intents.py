@@ -248,6 +248,43 @@ INTENTS: Final[tuple[Intent, ...]] = (
         phrases=("have i paid", "my invoice", "my bill", "next payment", "how much do i"),
         keywords=("paid", "payment", "invoice", "bill", "charge", "receipt", "credit", "refund"),
     ),
+    # Phase 12: verified document facts. Phrases are specific on purpose —
+    # "test" or "doctor" alone would pull questions away from older intents.
+    Intent(
+        id="test_results",
+        roles=(FAMILY,),
+        title="Test results",
+        suggestion="What did her latest test report show?",
+        needs_patient=True,
+        phrases=(
+            "test report",
+            "test result",
+            "lab report",
+            "lab result",
+            "blood test",
+            "the report say",
+            "the report show",
+            "the test say",
+            "the test show",
+        ),
+        keywords=("report", "result", "lab", "hba1c", "haemoglobin", "hemoglobin", "cholesterol", "thyroid"),
+    ),
+    Intent(
+        id="prescription",
+        roles=(FAMILY,),
+        title="Prescription",
+        suggestion="What does the doctor's prescription say?",
+        needs_patient=True,
+        phrases=(
+            "prescription",
+            "what did the doctor",
+            "doctor wrote",
+            "doctor's note",
+            "doctors note",
+            "doctor prescribe",
+        ),
+        keywords=("prescribed", "doctor", "advised", "advice"),
+    ),
     # -- admin -----------------------------------------------------------
     Intent(  # ASSUMED
         id="unassigned",
@@ -288,6 +325,14 @@ INTENTS: Final[tuple[Intent, ...]] = (
         suggestion="What is MRR, and who is past due?",
         phrases=("past due", "monthly recurring", "how much revenue", "the business doing"),
         keywords=("revenue", "mrr", "arr", "arpu", "income", "overdue", "collect", "churn", "money"),
+    ),
+    Intent(
+        id="documents_to_review",
+        roles=(ADMIN,),
+        title="Documents to review",
+        suggestion="How many documents are waiting for review?",
+        phrases=("documents waiting", "document review", "documents to review", "waiting for review", "uploaded document"),
+        keywords=("document", "documents", "upload", "verify", "verification"),
     ),
     # -- both ------------------------------------------------------------
     Intent(  # ASSUMED

@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from typing import Any, Iterable
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -41,7 +41,6 @@ from ..models import (
     Patient,
     TaskKind,
     User,
-    UserRole,
 )
 from . import alert_service, billing_service, subscription_service, task_service
 

@@ -1,0 +1,28 @@
+# Lint rules for the backend. Deliberately small: real bugs (syntax errors,
+# unused or undefined names, bad imports) and security smells, not style. The
+# codebase has its own conventions and a style-only rule set would mean a
+# thousand-line reformat with no behaviour change.
+target-version = "py312"
+line-length = 120
+extend-exclude = ["app/uploads", ".venv"]
+
+[lint]
+select = [
+  "E9",   # syntax errors
+  "F",    # pyflakes: unused imports/variables, undefined names
+  "B",    # bugbear: likely bugs
+  "S",    # bandit: security smells
+]
+ignore = [
+  "B008",  # FastAPI uses Depends()/Query() in argument defaults
+  "B905",  # zip(strict=) is noise on lists we built to the same length
+  "S101",  # assert is how tests work
+  "S105", "S106",  # "hardcoded password" fires on demo/test constants
+  "S311",  # random is used for the synthetic cohort, not for secrets
+  "S608",  # no raw SQL in this codebase; keep off until there is some
+]
+
+[lint.per-file-ignores]
+"tests/**" = ["S", "B"]
+"app/seed/**" = ["S"]
+"scripts/**" = ["S"]

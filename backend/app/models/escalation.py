@@ -35,7 +35,6 @@ from .enums import (
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from .patient import Patient
-    from .user import User
 
 
 class EscalationEvent(Base):

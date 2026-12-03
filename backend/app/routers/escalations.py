@@ -12,7 +12,7 @@ from ..core.dependencies import (
     FamilyOrAdminUser,
     authorize_patient,
 )
-from ..models import EscalationStatus, HospitalBookingStatus, UserRole
+from ..models import EscalationStatus, HospitalBookingStatus
 from ..schemas.escalation import (
     EmergencyBlockOut,
     EscalationOut,

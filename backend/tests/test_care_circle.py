@@ -9,7 +9,7 @@ they will be contacted through a channel that does not exist.
 from sqlalchemy import select
 
 from app.core.ops import CARE_CIRCLE_MAX_MEMBERS
-from app.models import CareCircleMember, CareCircleRole
+from app.models import CareCircleMember
 
 API = "/api/v1"
 

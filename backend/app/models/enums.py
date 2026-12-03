@@ -76,6 +76,8 @@ class NotificationType(str, Enum):
     ALERT = "alert"
     VISIT = "visit"
     SYSTEM = "system"
+    # Phase 12: a document moved through upload → read → checked. In-app only.
+    DOCUMENT = "document"
 
 
 class VitalMetric(str, Enum):
@@ -376,6 +378,10 @@ class CredentialKind(str, Enum):
 class AttachmentKind(str, Enum):
     DOSE_PHOTO = "dose_photo"
     NURSE_PHOTO = "nurse_photo"
+    # Phase 12 — an uploaded medical document. A PDF is stored byte-for-byte; an
+    # image is re-encoded like every photo, to drop the camera's metadata.
+    DOCUMENT_PDF = "document_pdf"
+    DOCUMENT_IMAGE = "document_image"
 
 
 class MedicationChangeKind(str, Enum):
@@ -425,6 +431,12 @@ class AuditAction(str, Enum):
     MEDICATION_CHANGED = "medication_changed"
     ALERT_RESOLVED = "alert_resolved"
     LOCATION_OUT_OF_RANGE = "location_out_of_range"
+    DOCUMENT_UPLOADED = "document_uploaded"
+    DOCUMENT_DELETED = "document_deleted"
+    DOCUMENT_VERIFIED = "document_verified"
+    DOCUMENT_REJECTED = "document_rejected"
+    PROPOSAL_APPROVED = "proposal_approved"
+    PROPOSAL_REJECTED = "proposal_rejected"
 
 
 class ErasureStatus(str, Enum):
@@ -441,3 +453,101 @@ class OnboardingStepKey(str, Enum):
     THRESHOLDS = "thresholds"
     CARE_CIRCLE = "care_circle"
     NOTIFICATIONS = "notifications"
+
+
+# --- Phase 12: document intelligence ------------------------------------------
+
+
+class DocumentStatus(str, Enum):
+    """Where an uploaded document is in the pipeline.
+
+    `needs_manual` is a first-class outcome, not a failure: a handwritten page
+    that no engine could read is a true thing the admin queue must say.
+    """
+
+    UPLOADED = "uploaded"
+    EXTRACTING = "extracting"
+    EXTRACTED = "extracted"
+    NEEDS_MANUAL = "needs_manual"
+    VERIFIED = "verified"
+    REJECTED = "rejected"
+    FAILED = "failed"
+
+
+class DocumentType(str, Enum):
+    LAB_REPORT = "lab_report"
+    PRESCRIPTION = "prescription"
+    DISCHARGE_SUMMARY = "discharge_summary"
+    IMAGING_REPORT = "imaging_report"
+    OTHER = "other"
+    UNKNOWN = "unknown"
+
+
+class PageMethod(str, Enum):
+    """How a page's text was obtained. `none` means nothing could read it."""
+
+    TEXT_LAYER = "text_layer"
+    OCR = "ocr"
+    NONE = "none"
+
+
+class FactKind(str, Enum):
+    """What one extracted fact is about. Deliberately coarse: the admin decides
+    what it means, the platform only sorts it."""
+
+    LAB_VALUE = "lab_value"
+    VITAL_SIGN = "vital_sign"
+    MEDICATION = "medication"
+    DIAGNOSIS = "diagnosis"
+    ALLERGY = "allergy"
+    INSTRUCTION = "instruction"
+    OTHER = "other"
+
+
+class FactStatus(str, Enum):
+    """A fact is `proposed` by software and becomes part of the record only as
+    `confirmed`, `edited` or `added` — each of which is a person's decision."""
+
+    PROPOSED = "proposed"
+    CONFIRMED = "confirmed"
+    EDITED = "edited"
+    REJECTED = "rejected"
+    ADDED = "added"
+
+    @classmethod
+    def in_record(cls) -> frozenset["FactStatus"]:
+        """The statuses that make a fact part of the patient's record: a person
+        confirmed, corrected or entered it. The single definition — the document
+        layer, the summaries and the assistant all ask here."""
+        return frozenset({cls.CONFIRMED, cls.EDITED, cls.ADDED})
+
+
+class FactSource(str, Enum):
+    """Who proposed the fact. A table row is read exactly as the page laid it
+    out; an LLM fact is an interpretation; a manual fact is an admin's entry."""
+
+    TABLE = "table"
+    LLM = "llm"
+    MANUAL = "manual"
+
+
+class RiskTier(str, Enum):
+    """Who to look at first this week. Set by capacity (the top slice of the
+    population), not by a fixed probability — see `intelligence/risk/tiers.py`."""
+
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class ProposalKind(str, Enum):
+    CASELOAD = "caseload"
+    ROUTE = "route"
+
+
+class ProposalStatus(str, Enum):
+    """A proposal changes nothing until an admin approves it."""
+
+    PROPOSED = "proposed"
+    APPROVED = "approved"
+    REJECTED = "rejected"

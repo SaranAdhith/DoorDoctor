@@ -31,10 +31,15 @@ from .enums import (
     DeliveryStatus,
     DeviceKind,
     DeviceStatus,
+    DocumentStatus,
+    DocumentType,
     ErasureStatus,
     EscalationStatus,
     EscalationStepStatus,
     EscalationTrigger,
+    FactKind,
+    FactSource,
+    FactStatus,
     HospitalBookingStatus,
     InvoiceLineKind,
     InvoiceStatus,
@@ -50,12 +55,16 @@ from .enums import (
     NurseStatus,
     OnboardingStepKey,
     OrganizationType,
+    PageMethod,
     PatientStatus,
     PaymentStatus,
     PillOrganiserStatus,
     PlanAudience,
     ReferralStatus,
     ReportKind,
+    ProposalKind,
+    ProposalStatus,
+    RiskTier,
     SafetyBand,
     ScreeningInstrument,
     SubscriptionStatus,
@@ -66,6 +75,7 @@ from .enums import (
     VisitStatus,
     VitalMetric,
 )
+from .document import Document, DocumentPage, ExtractedFact
 from .lab import LabOrder, LabResult
 from .lead import Lead
 from .medication import Medication, MedicationChange, MedicationLog, PillOrganiserFill
@@ -78,6 +88,8 @@ from .preference import NotificationPreference
 from .privacy import Consent, ErasureRequest
 from .referral import Credit, Referral
 from .report import Report
+from .risk import RiskScore
+from .routing import HomeNurseAssignment, ProposedAssignment, RouteStop, RoutingProposal
 from .safety import SafetyScore
 from .shift import ShiftCheckIn
 from .screening import Screening
@@ -122,6 +134,14 @@ __all__ = [
     "DeviceKind",
     "DeviceReading",
     "DeviceStatus",
+    "Document",
+    "DocumentPage",
+    "DocumentStatus",
+    "DocumentType",
+    "ExtractedFact",
+    "FactKind",
+    "FactSource",
+    "FactStatus",
     "ErasureRequest",
     "ErasureStatus",
     "EscalationEvent",
@@ -160,6 +180,7 @@ __all__ = [
     "OnboardingStepKey",
     "Organization",
     "OrganizationType",
+    "PageMethod",
     "PasswordResetToken",
     "Patient",
     "PatientStatus",
@@ -175,6 +196,14 @@ __all__ = [
     "Report",
     "ReportKind",
     "SafetyBand",
+    "HomeNurseAssignment",
+    "ProposalKind",
+    "ProposalStatus",
+    "ProposedAssignment",
+    "RiskScore",
+    "RouteStop",
+    "RoutingProposal",
+    "RiskTier",
     "SafetyScore",
     "Screening",
     "ScreeningInstrument",

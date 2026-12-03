@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from app.core import clinical, pricing
 from app.database import now
-from app.models import Consult, ConsultStatus, Patient, QuotaUsage, User
+from app.models import ConsultStatus, Patient, QuotaUsage, User
 from app.services import consult_service, subscription_service
 
 from .conftest import auth, login

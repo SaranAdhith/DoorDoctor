@@ -16,13 +16,11 @@ from app.models import (
     InvoiceLineKind,
     LabBilling,
     LabFlag,
-    LabOrder,
     LabOrderStatus,
-    Patient,
     TaskKind,
     TaskStatus,
 )
-from app.services import lab_service, subscription_service
+from app.services import lab_service
 
 from .conftest import auth, login
 

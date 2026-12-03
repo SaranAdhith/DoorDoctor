@@ -7,15 +7,15 @@ figure on the screen — the break-even band — says where a zone sits and inve
 no margin.
 """
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from sqlalchemy import select
 
 from app.core.ops import BREAK_EVEN_MAX_SUBSCRIBERS, BREAK_EVEN_MIN_SUBSCRIBERS, ZONE_HUBS
 from app.database import now
-from app.models import Alert, AlertStatus, ShiftCheckIn, Visit, VisitStatus
+from app.models import Alert, AlertStatus, Visit, VisitStatus
 from app.seed.generators import offset_coordinates
-from app.services import alert_service, ops_service
+from app.services import alert_service
 from tests.conftest import ABNORMAL_VITALS, NORMAL_VITALS
 
 API = "/api/v1"

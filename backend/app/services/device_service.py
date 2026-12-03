@@ -38,7 +38,7 @@ import hashlib
 import logging
 import secrets
 from datetime import datetime, timedelta
-from typing import Any, Iterable
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -341,7 +341,7 @@ def _run_actions(
     )
 
     # 2 — an escalation, with family and admin contacted in parallel
-    event = escalation_service.open_event(
+    escalation_service.open_event(
         db,
         patient=patient,
         trigger=EscalationTrigger.WEARABLE_BREACH,
