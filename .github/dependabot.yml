@@ -1,16 +1,61 @@
+# Dependency update PRs. Two rules keep them mergeable:
+#
+# 1. Things that must move together are grouped (react + react-dom + their
+#    types; every GitHub Action), and patch/minor bumps are batched into one PR
+#    per ecosystem, instead of one PR per package.
+# 2. Major versions of the libraries the app is built on are not proposed
+#    automatically. A React, TypeScript, Recharts or SQLAlchemy major is a
+#    migration: do it on a branch, on purpose, with the full test pass.
+#    Remove a line from `ignore` when that upgrade is planned.
 version: 2
 updates:
-  - package-ecosystem: pip
-    directory: /backend
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
   - package-ecosystem: npm
     directory: /frontend
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      frontend-minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react-dom"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "recharts"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@testing-library/jest-dom"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    # Ranges such as numpy>=2.0,<3 are deliberate (they keep Python 3.11
+    # working); only raise them when the current range no longer allows a fix.
+    versioning-strategy: increase-if-necessary
+    groups:
+      backend-minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "sqlalchemy"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "uvicorn*"
+        update-types: ["version-update:semver-minor"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]
