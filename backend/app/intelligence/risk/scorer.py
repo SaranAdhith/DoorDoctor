@@ -55,7 +55,12 @@ def _load():
     try:
         import lightgbm as lgb  # lazy: a heavy import, and optional
 
-        model = lgb.Booster(model_file=str(path))
+        # Loaded from a string with line endings normalised, never from the
+        # file path: a Windows checkout with core.autocrlf rewrites this text
+        # file to CRLF, and LightGBM's C++ parser then *aborts the process*
+        # (a crash, not an exception this `except` could catch).
+        text = path.read_bytes().decode("utf-8").replace(chr(13), "")
+        model = lgb.Booster(model_str=text)
         if list(model.feature_name()) != list(FEATURE_NAMES):
             logger.warning("Risk model features do not match this build; using the rules scorer")
             model = None

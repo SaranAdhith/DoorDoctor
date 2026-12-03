@@ -191,3 +191,14 @@ def test_synthetic_generator_is_reproducible_and_trains(tmp_path):
     tr, te, test_ids, cut = train.split(rows, days=80, seed=3)
     assert not {r["patient"] for r in tr} & set(test_ids)
     assert all(r["day"] >= cut for r in te) and all(r["day"] < cut for r in tr)
+
+
+def test_model_with_windows_line_endings_still_loads(monkeypatch, tmp_path):
+    """A Windows checkout with core.autocrlf rewrites the model file to CRLF.
+    LightGBM's parser aborts the whole process on that, so the scorer must
+    normalise line endings itself rather than hand LightGBM the path."""
+    crlf = tmp_path / "model-v1.txt"
+    crlf.write_bytes(scorer.model_path().read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    monkeypatch.setattr(settings, "risk_model_path", str(crlf))
+    scorer.reset()
+    assert scorer.score(_vector()).model_version == "lgbm-v1"

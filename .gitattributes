@@ -1,1 +1,4 @@
 *.sh text eol=lf
+# Model artifacts are read by native parsers that are line-ending sensitive.
+# Keep them byte-for-byte as committed, on every OS.
+backend/app/intelligence/risk/artifacts/** -text
