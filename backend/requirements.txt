@@ -15,7 +15,7 @@ weasyprint==70.0
 pillow==13.0.0
 # Phase 12: a PDF's own text layer (exact, no OCR), and rendering scanned pages
 # for OCR. Both ship wheels for Windows and Linux; both are imported lazily.
-pypdf==6.21.4
+pypdf==7.2.0
 pypdfium2==5.14.0
 pytest==9.0.3
 apscheduler==3.11.3
