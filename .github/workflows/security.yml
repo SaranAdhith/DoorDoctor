@@ -73,4 +73,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install ruff
-      - run: ruff check backend --select S --config backend/ruff.toml
+      # backend/ruff.toml already enables the S (bandit) rules with the
+      # project's reviewed ignores. Any --select/--extend-select on the command
+      # line overrides those ignores, which is what made this job fail before.
+      - name: Security rules (bandit set) with the project's ignores
+        working-directory: backend
+        run: ruff check .
