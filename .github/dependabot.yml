@@ -3,10 +3,13 @@
 # 1. Things that must move together are grouped (react + react-dom + their
 #    types; every GitHub Action), and patch/minor bumps are batched into one PR
 #    per ecosystem, instead of one PR per package.
-# 2. Major versions of the libraries the app is built on are not proposed
-#    automatically. A React, TypeScript, Recharts or SQLAlchemy major is a
-#    migration: do it on a branch, on purpose, with the full test pass.
-#    Remove a line from `ignore` when that upgrade is planned.
+# 2. No major version of an npm or pip package is proposed automatically. A
+#    major (React 19, Tailwind 4, bcrypt 5, ...) is a migration: do it on a
+#    branch, on purpose, with the full test pass. To let one package's majors
+#    through, replace the `*` rule with named rules for the packages still held.
+#
+# Dependabot *alerts* still report vulnerabilities in every package; a
+# security fix that needs a major shows up there, not as an automatic PR.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -20,19 +23,8 @@ updates:
       frontend-minor-and-patch:
         update-types: ["minor", "patch"]
     ignore:
-      - dependency-name: "react"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "react-dom"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@types/react"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@types/react-dom"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "recharts"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@testing-library/jest-dom"
+      # Every major, for every package.
+      - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: pip
@@ -47,11 +39,18 @@ updates:
       backend-minor-and-patch:
         update-types: ["minor", "patch"]
     ignore:
+      # Every major, for every package.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # Minors that behave like majors: SQLAlchemy 2.1 changes behaviour, and
+      # uvicorn is still 0.x, where a minor can break.
       - dependency-name: "sqlalchemy"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+        update-types: ["version-update:semver-minor"]
       - dependency-name: "uvicorn*"
         update-types: ["version-update:semver-minor"]
 
+  # Actions are small and their majors mostly track the runner's Node version,
+  # so they stay grouped with majors allowed: one PR a month to review.
   - package-ecosystem: github-actions
     directory: /
     schedule:
