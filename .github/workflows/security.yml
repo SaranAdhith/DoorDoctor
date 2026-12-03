@@ -60,7 +60,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/dependency-review-action@v4
+      - uses: actions/dependency-review-action@v5
         # TEMPORARY: non-blocking until "Dependency graph" is enabled in the
         # repo's Settings -> Code security. Set on the step, not the job: a
         # job-level continue-on-error still shows the check as failed. Remove
