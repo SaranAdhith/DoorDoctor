@@ -19,7 +19,7 @@
     "react-dom": "^18.3.1",
     "react-helmet-async": "^3.0.0",
     "react-router-dom": "^7.18.7",
-    "recharts": "^2.13.3"
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.6.3",
